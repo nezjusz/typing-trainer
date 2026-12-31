@@ -1,0 +1,36 @@
+name: Bug report
+description: Something isn't working
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include what you expected to happen. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can I reproduce it?
+      placeholder: |
+        1. Open the app
+        2. Press F2
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Your system
+      placeholder: Debian 13, GNOME 48, Wayland
+  - type: input
+    id: layout
+    attributes:
+      label: Keyboard layout and test language
+      description: Useful for problems with typing letters or accents
+  - type: textarea
+    id: output
+    attributes:
+      label: Terminal output
+      render: text
