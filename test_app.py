@@ -16,19 +16,27 @@ def check(window):
     assert window.session.target == following
     window.activate_action("win.language", GLib.Variant("s", "Polski"))
     assert (window.language, window.session.typed) == ("Polski", "")
-    window.on_text(None, window.session.target[:10])
+    window.on_text(None, window.session.target[:20])
     window.session.started -= window.duration
     window.stop_timer()
     window.tick()
     assert window.stack.get_visible_child_name() == "results"
     assert len(window.scores.items) == 1
     window.on_text(None, "stray keys")
-    assert len(window.session.typed) == 10
+    assert len(window.session.typed) == 20
 
     window.restart()
     assert window.stack.get_visible_child_name() == "test"
     window.on_text(None, "#")
+    window.session.started -= window.duration
+    window.stop_timer()
+    window.tick()
+    assert window.result_title.get_label() == "Not saved"
+    assert len(window.scores.items) == 1
+
+    window.restart()
     missed = window.session.target[0]
+    window.on_text(None, "#" + window.session.target[1:12])
     window.session.started -= window.duration
     window.stop_timer()
     window.tick()

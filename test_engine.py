@@ -98,6 +98,12 @@ class Tests(unittest.TestCase):
             self.assertEqual(list(saved.weak_letters("Deutsch")), ["b"])
             self.assertEqual(sum("letters" in s for s in saved.items), RECENT_TESTS + 1)
 
+    def test_too_little_typing(self):
+        self.s.keys = 19
+        self.assertTrue(self.s.too_little)
+        self.s.keys = 20  # 60 second test
+        self.assertFalse(self.s.too_little)
+
     def test_word_backspace(self):
         self.s.typed = "ab cd"
         self.s.backspace(word=True)

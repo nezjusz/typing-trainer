@@ -338,10 +338,12 @@ class Window(Adw.ApplicationWindow):
     def show_results(self):
         s = self.session
         best = max(self.scores.matching(self.language, self.duration), default=0)
-        record = self.scores.add(self.language, self.duration, s.wpm, s.accuracy,
-                                 s.letters, self.practice)
+        record = not s.too_little and self.scores.add(
+            self.language, self.duration, s.wpm, s.accuracy, s.letters, self.practice)
         gap = s.wpm - best
-        if self.practice:
+        if s.too_little:
+            title, arrow, compare = "Not saved", "", "There was too little typing to count this test"
+        elif self.practice:
             title, arrow, compare = "Practice done", "", "Practice does not change your best score"
         elif record:
             title, arrow = "New best!", "↑" if best else ""

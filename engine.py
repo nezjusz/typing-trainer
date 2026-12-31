@@ -103,6 +103,11 @@ class Session:
         return round((self.done_correct + self._line_correct()) / 5 / (self.elapsed / 60))
 
     @property
+    def too_little(self):
+        """True for a bumped key or an abandoned test: under 1 key per 3 seconds."""
+        return self.keys * 3 < self.duration
+
+    @property
     def letters(self):
         """Letter -> [times typed, times missed]."""
         return {char: [n, self.missed[char]] for char, n in self.seen.items()}

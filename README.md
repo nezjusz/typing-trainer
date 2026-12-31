@@ -82,6 +82,7 @@ To add words or a new language, edit [`words.py`](words.py). New languages show 
 - **WPM** is the number of correct characters divided by 5, per minute.
 - **Accuracy** is the share of key presses that were right. Fixing a mistake still counts it.
 - **Weak letters** come from your last 20 tests in that language. Practice tests don't change your best score.
+- **Abandoned tests** with almost no typing (under 1 key per 3 seconds) are not saved.
 - **Saved results:** the newest 500 are kept, plus your best score for each language and length.
 
 ## 🗂️ Project layout
