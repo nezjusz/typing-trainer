@@ -19,6 +19,8 @@
 - **Two lines at a time:** the line you are typing, and a preview of the next one
 - **Smooth animations:** gliding cursor, sliding lines and a time bar that moves on every frame
 - **Live results:** speed (WPM) and accuracy update as you type
+- **Weak letter practice:** gives you more words with the letters you miss most
+- **Results screen:** speed, accuracy, mistakes and missed letters after every test
 - **10 languages** and **10 test lengths**, from 10 seconds to 10 minutes
 - **Best scores** saved for each language and length
 - **Keyboard friendly:** no mouse needed
@@ -28,7 +30,7 @@
 
 | Results | Languages |
 |:---:|:---:|
-| <img src="screenshots/result.png" alt="Pop-up showing the final speed and accuracy" width="520"> | <img src="screenshots/languages.png" alt="Language dropdown menu" width="150"> |
+| <img src="screenshots/result.png" alt="Results screen with speed, accuracy and missed letters" width="520"> | <img src="screenshots/languages.png" alt="Language dropdown menu" width="150"> |
 
 ## 🚀 Getting started
 
@@ -55,6 +57,8 @@ python3 main.py
 | <kbd>Tab</kbd> | Restart with new words |
 | <kbd>F2</kbd> | Choose a language |
 | <kbd>F3</kbd> | Choose a test length |
+| <kbd>F4</kbd> | Turn weak letter practice on or off |
+| <kbd>Enter</kbd> | Try again, from the results screen |
 | <kbd>Backspace</kbd> | Delete a letter |
 | <kbd>Ctrl</kbd> + <kbd>Backspace</kbd> | Delete a word |
 | <kbd>Ctrl</kbd> + <kbd>Q</kbd> | Quit |
@@ -69,6 +73,7 @@ To add words or a new language, edit [`words.py`](words.py). New languages show 
 
 - **WPM** is the number of correct characters divided by 5, per minute.
 - **Accuracy** is the share of key presses that were right. Fixing a mistake still counts it.
+- **Weak letters** come from your last 20 tests in that language. Practice tests don't change your best score.
 
 ## 🗂️ Project layout
 

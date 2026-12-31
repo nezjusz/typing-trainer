@@ -20,8 +20,22 @@ def check(window):
     window.session.started -= window.duration
     window.stop_timer()
     window.tick()
-    assert window.toast is not None
+    assert window.stack.get_visible_child_name() == "results"
     assert len(window.scores.items) == 1
+    window.on_text(None, "stray keys")
+    assert len(window.session.typed) == 10
+
+    window.restart()
+    assert window.stack.get_visible_child_name() == "test"
+    window.on_text(None, "#")
+    missed = window.session.target[0]
+    window.session.started -= window.duration
+    window.stop_timer()
+    window.tick()
+    window.start_practice()
+    assert window.practice and list(window.session.weak) == [missed]
+    window.activate_action("win.practice", None)
+    assert not window.practice and not window.session.weak
 
 
 def run(app, window):

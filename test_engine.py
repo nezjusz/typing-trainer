@@ -1,3 +1,4 @@
+import random
 import tempfile
 import unittest
 from pathlib import Path
@@ -35,6 +36,33 @@ class Tests(unittest.TestCase):
         self.s.backspace()
         self.s.type(self.s.target[0])
         self.assertEqual(self.s.accuracy, 50)
+
+    def test_missed_letters(self):
+        self.s.target = "kot pies "
+        for c in "kxxx":  # one slip, then everything is shifted
+            self.s.type(c)
+        self.assertEqual(self.s.letters, {"k": [1, 0], "o": [1, 1]})
+
+    def test_practice_prefers_weak_letters(self):
+        def share(weak):
+            lines = [Session("English", 60, rng=random.Random(i), weak=weak).target
+                     for i in range(200)]
+            words = " ".join(lines).split()
+            return sum("v" in w for w in words) / len(words)
+        self.assertGreater(share({"v": 1.0}), 3 * share({}))
+
+    def test_weak_letters(self):
+        with tempfile.TemporaryDirectory(dir=Path(__file__).parent) as d:
+            scores = Scores(Path(d) / "s.json")
+            scores.items.append({"language": "Polski", "duration": 60, "wpm": 9, "accuracy": 9})
+            self.assertEqual(scores.weak_letters("Polski"), {})
+            letters = {"a": [20, 1], "z": [20, 10], "b": [9, 0]}
+            self.assertFalse(scores.add("Polski", 60, 99, 90, letters, practice=True))
+            self.assertEqual(scores.matching("Polski", 60), [9])
+            weak = scores.weak_letters("Polski")
+            self.assertEqual(list(weak), ["z", "a"])
+            self.assertEqual(weak["z"], 1)
+            self.assertEqual(scores.weak_letters("English"), {})
 
     def test_word_backspace(self):
         self.s.typed = "ab cd"

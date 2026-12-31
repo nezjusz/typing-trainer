@@ -18,7 +18,10 @@ DEFAULT_LANGUAGE, DEFAULT_DURATION = "English", 30
 CSS = """
 .typing { font-family: monospace; font-size: 26px; }
 .stat { font-size: 30px; font-weight: 800; }
-@keyframes record { 50% { transform: scale(1.35); color: #f6d32d; } }
+.result { font-size: 84px; font-weight: 800; }
+.letter { font-family: monospace; font-size: 20px; font-weight: 700; padding: 6px 14px;
+          border-radius: 10px; background: alpha(@error_color, 0.18); color: @error_color; }
+@keyframes record { 50% { transform: scale(1.12); color: #f6d32d; } }
 .record { animation: record 600ms ease-in-out 2; }
 """
 
@@ -33,6 +36,7 @@ class Window(Adw.ApplicationWindow):
                          default_width=820, default_height=460)
         self.scores = Scores(scores_file)
         self.language, self.duration = DEFAULT_LANGUAGE, DEFAULT_DURATION
+        self.practice = False
         self.timer = 0
 
         self.lang_button = self._menu("language", "Language (F2)",
@@ -42,10 +46,18 @@ class Window(Adw.ApplicationWindow):
         restart = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text="Restart (Tab)",
                              focusable=False)
         restart.connect("clicked", lambda _b: self.restart())
+        self.practice_action = Gio.SimpleAction.new_stateful(
+            "practice", None, GLib.Variant("b", False))
+        self.practice_action.connect("change-state", self.set_practice)
+        self.add_action(self.practice_action)
+        practice = Gtk.ToggleButton(label="Weak Letters", action_name="win.practice",
+                                    tooltip_text="Practice the letters you miss most (F4)",
+                                    focusable=False)
         header = Adw.HeaderBar()
         header.pack_start(self.lang_button)
         header.pack_start(self.time_button)
         header.pack_end(restart)
+        header.pack_end(practice)
 
         stats = Gtk.Box(spacing=48, halign=Gtk.Align.CENTER)
         self.values = {}
@@ -60,13 +72,15 @@ class Window(Adw.ApplicationWindow):
         self.time_bar = TimeBar()
         self.text = LineView()
         self.message = Gtk.Label(wrap=True, css_classes=["title-4"])
-        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20, margin_top=16,
-                          margin_bottom=16, margin_start=32, margin_end=32)
+        test = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20)
         for child in (stats, self.time_bar, self.text, self.message):
-            content.append(child)
-        self.toasts = Adw.ToastOverlay(child=content)
-        self.toast = None
-        view = Adw.ToolbarView(content=self.toasts)
+            test.append(child)
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE,
+                               transition_duration=350, margin_top=16, margin_bottom=16,
+                               margin_start=32, margin_end=32)
+        self.stack.add_named(test, "test")
+        self.stack.add_named(self._results_page(), "results")
+        view = Adw.ToolbarView(content=self.stack)
         view.add_top_bar(header)
         self.set_content(view)
 
@@ -119,21 +133,93 @@ class Window(Adw.ApplicationWindow):
             GLib.source_remove(self.timer)
             self.timer = 0
 
+    def _results_page(self):
+        self.result_title = Gtk.Label(css_classes=["title-2"])
+        self.result_wpm = Gtk.Label(css_classes=["result", "numeric"])
+        self.result_details = Gtk.Label(css_classes=["dim-label"], justify=Gtk.Justification.CENTER)
+        self.letters_title = Gtk.Label(css_classes=["heading"])
+        self.letters_box = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER)
+        again = Gtk.Button(label="Try Again", tooltip_text="Tab or Enter", focusable=False,
+                           css_classes=["pill", "suggested-action"])
+        again.connect("clicked", lambda _b: self.restart())
+        self.practice_now = Gtk.Button(label="Practice Weak Letters", focusable=False,
+                                       tooltip_text="F4", css_classes=["pill"])
+        self.practice_now.connect("clicked", lambda _b: self.start_practice())
+        buttons = Gtk.Box(spacing=12, halign=Gtk.Align.CENTER, margin_top=12)
+        buttons.append(again)
+        buttons.append(self.practice_now)
+
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10,
+                       valign=Gtk.Align.CENTER)
+        for child in (self.result_title, self.result_wpm, self.result_details,
+                      self.letters_title, self.letters_box, buttons):
+            page.append(child)
+        self.count_up = Adw.TimedAnimation.new(
+            page, 0, 1, 900, Adw.CallbackAnimationTarget.new(
+                lambda value, *_: self.result_wpm.set_label(f"{round(value)} WPM")))
+        self.count_up.set_easing(Adw.Easing.EASE_OUT_CUBIC)
+        return page
+
+    def set_practice(self, action, state):
+        action.set_state(state)
+        self.practice = state.get_boolean()
+        self.restart()
+
+    def start_practice(self):
+        self.practice_action.change_state(GLib.Variant("b", True))
+
     def restart(self):
         self.stop_timer()
-        self.session = Session(self.language, self.duration)
+        self.stack.set_visible_child_name("test")
+        weak = self.scores.weak_letters(self.language) if self.practice else {}
+        self.session = Session(self.language, self.duration, weak=weak)
         self.lang_button.set_label(self.language)
         self.time_button.set_label(duration_label(self.duration))
         best = max(self.scores.matching(self.language, self.duration), default=None)
         self.values["Best"].set_label("–" if best is None else str(best))
-        self.message.set_label("Start typing when you are ready")
-        if self.toast:
-            self.toast.dismiss()
-            self.toast = None
-        self.values["Best"].remove_css_class("record")
+        if weak:
+            self.message.set_label("Practicing: " + "  ".join(weak))
+        elif self.practice:
+            self.message.set_label("No missed letters yet, so these are normal words")
+        else:
+            self.message.set_label("Start typing when you are ready")
         self.text.show(self.session, new_test=True)
         self.time_bar.follow(self.session)
         self.update_stats()
+
+    def show_results(self):
+        s = self.session
+        best = max(self.scores.matching(self.language, self.duration), default=0)
+        record = self.scores.add(self.language, self.duration, s.wpm, s.accuracy,
+                                 s.letters, self.practice)
+        if self.practice:
+            title, compare = "Practice done", "Practice does not change your best score"
+        elif record:
+            title = "New best!"
+            compare = f"Previous best: {best} WPM" if best else "Your first score here"
+        else:
+            title, compare = "Time's up!", f"Best: {best} WPM"
+        self.result_title.set_label(title)
+        self.result_details.set_label(
+            f"{s.accuracy}% accuracy  ·  {s.hits} correct keys  ·  {s.keys - s.hits} mistakes\n"
+            f"{self.language}, {duration_label(self.duration)}  ·  {compare}")
+
+        while child := self.letters_box.get_first_child():
+            self.letters_box.remove(child)
+        missed = [(char, n) for char, n in s.missed.most_common(8) if n]
+        for char, n in missed:
+            self.letters_box.append(Gtk.Label(label=f"{char} ×{n}", css_classes=["letter"]))
+        self.letters_title.set_label("Letters you missed" if missed else "No missed letters!")
+        self.practice_now.set_visible(bool(self.scores.weak_letters(self.language)))
+
+        self.result_wpm.remove_css_class("record")
+        self.stack.set_visible_child_name("results")
+        self.count_up.pause()
+        self.count_up.set_value_to(s.wpm)
+        self.count_up.reset()
+        self.count_up.play()
+        if record:
+            self.result_wpm.add_css_class("record")
 
     def update_stats(self):
         s = self.session
@@ -146,18 +232,7 @@ class Window(Adw.ApplicationWindow):
         if not self.session.finished:
             return GLib.SOURCE_CONTINUE
         self.timer = 0
-        s = self.session
-        record = self.scores.add(self.language, self.duration, s.wpm, s.accuracy)
-        best = max(self.scores.matching(self.language, self.duration))
-        self.values["Best"].set_label(str(best))
-        # Stays until closed with its X button or until the next test.
-        self.toast = Adw.Toast(
-            title=("New best! " if record else "Time! ")
-            + f"{s.wpm} WPM, {s.accuracy}% accuracy. Press Tab to go again.",
-            timeout=0)
-        self.toasts.add_toast(self.toast)
-        if record:
-            self.values["Best"].add_css_class("record")
+        self.show_results()
         return GLib.SOURCE_REMOVE
 
     def on_key(self, _controller, keyval, _code, state):
@@ -172,14 +247,24 @@ class Window(Adw.ApplicationWindow):
             self.lang_button.popup()
         elif keyval == Gdk.KEY_F3:
             self.time_button.popup()
+        elif keyval == Gdk.KEY_F4:
+            if self.session.finished:
+                self.start_practice()
+            else:
+                self.practice_action.activate(None)
+        elif keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
+            if self.session.finished:
+                self.restart()
         elif keyval == Gdk.KEY_BackSpace:
             self.session.backspace(word=ctrl)
             self.text.show(self.session)
-        elif keyval not in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
+        else:
             return False
         return True
 
     def on_text(self, _context, text):
+        if self.session.finished:
+            return
         for char in text:
             if not char.isprintable():
                 continue

@@ -2,18 +2,25 @@
 import json
 import random
 import time
+from collections import Counter
 
 from words import WORDS
 
 LINE_CHARS = 44  # longest line, including its final space
 
+WEAK_LETTERS = 5  # how many letters practice mode focuses on
+RECENT_TESTS = 20  # older mistakes are forgotten, so practice follows progress
+
 
 class Session:
     """One timed test. The clock starts on the first key press."""
 
-    def __init__(self, language, duration, clock=time.monotonic, rng=random):
+    def __init__(self, language, duration, clock=time.monotonic, rng=random,
+                 weak=None):
         self.words, self.duration = WORDS[language], duration
         self.clock, self.rng = clock, rng
+        self.weak = weak or {}  # letter -> importance, from Scores.weak_letters()
+        self.seen, self.missed = Counter(), Counter()
         self.started = None
         self.keys = self.hits = self.done_correct = 0
         self.line_number = 0
@@ -22,11 +29,18 @@ class Session:
 
     def _make_line(self):
         line = ""
-        for word in self.rng.sample(self.words, len(self.words)):
+        for word in self._shuffled():
             if len(line) + len(word) + 1 > LINE_CHARS:
                 break
             line += word + " "
         return line
+
+    def _shuffled(self):
+        """All words in random order; words with weak letters tend to come first."""
+        def key(word):
+            weight = 0.1 + sum(self.weak.get(char, 0) for char in set(word))
+            return self.rng.random() ** (1 / weight)
+        return sorted(self.words, key=key, reverse=True)
 
     def _advance(self):
         self.target, self.next_target = self.next_target, self._make_line()
@@ -57,8 +71,15 @@ class Session:
             if char == " ":
                 return
             self.started = self.clock()
+        pos = len(self.typed)
+        expected = self.target[pos]
         self.keys += 1
-        self.hits += char == self.target[len(self.typed)]
+        self.hits += char == expected
+        # One slip can shift everything after it, so only the first wrong
+        # key in a row counts against a letter.
+        if expected != " " and self.typed[-1:] == self.target[:pos][-1:]:
+            self.seen[expected] += 1
+            self.missed[expected] += char != expected
         self.typed += char
         if len(self.typed) == len(self.target):
             self.done_correct += self._line_correct()
@@ -80,6 +101,11 @@ class Session:
         return round((self.done_correct + self._line_correct()) / 5 / (self.elapsed / 60))
 
     @property
+    def letters(self):
+        """Letter -> [times typed, times missed]."""
+        return {char: [n, self.missed[char]] for char, n in self.seen.items()}
+
+    @property
     def accuracy(self):
         return round(100 * self.hits / self.keys) if self.keys else 100
 
@@ -96,14 +122,28 @@ class Scores:
 
     def matching(self, language, duration):
         return [s["wpm"] for s in self.items
-                if (s["language"], s["duration"]) == (language, duration)]
+                if (s["language"], s["duration"]) == (language, duration)
+                and not s.get("practice")]
 
-    def add(self, language, duration, wpm, accuracy):
-        """Save a result; return True if it is a new best."""
+    def weak_letters(self, language):
+        """The letters missed most often lately, mapped to importance (0 to 1]."""
+        seen, missed = Counter(), Counter()
+        for s in [s for s in self.items if s["language"] == language][-RECENT_TESTS:]:
+            for char, (n, wrong) in s.get("letters", {}).items():
+                seen[char] += n
+                missed[char] += wrong
+        # The +5 keeps one unlucky slip on a rare letter from dominating.
+        rates = {char: n / (seen[char] + 5) for char, n in missed.items() if n}
+        top = sorted(rates, key=rates.get, reverse=True)[:WEAK_LETTERS]
+        return {char: rates[char] / rates[top[0]] for char in top}
+
+    def add(self, language, duration, wpm, accuracy, letters=None, practice=False):
+        """Save a result; return True if it is a new best (practice never is)."""
         best = max(self.matching(language, duration), default=0)
         self.items.append({"date": time.strftime("%Y-%m-%d %H:%M"), "language": language,
-                           "duration": duration, "wpm": wpm, "accuracy": accuracy})
+                           "duration": duration, "wpm": wpm, "accuracy": accuracy,
+                           "letters": letters or {}, "practice": practice})
         tmp = self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps(self.items, ensure_ascii=False, indent=1), "utf-8")
         tmp.replace(self.path)
-        return wpm > best
+        return not practice and wpm > best
