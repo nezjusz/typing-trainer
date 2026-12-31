@@ -21,6 +21,7 @@
 - **Live results:** speed (WPM) and accuracy update as you type
 - **Weak letter practice:** gives you more words with the letters you miss most
 - **Results screen:** speed, accuracy, mistakes and missed letters after every test
+- **Progress graph:** see your speed over your last 50 tests
 - **10 languages** and **10 test lengths**, from 10 seconds to 10 minutes
 - **Best scores** saved for each language and length
 - **Keyboard friendly:** no mouse needed
@@ -31,6 +32,11 @@
 | Results | Languages |
 |:---:|:---:|
 | <img src="screenshots/result.png" alt="Results screen with speed, accuracy and missed letters" width="520"> | <img src="screenshots/languages.png" alt="Language dropdown menu" width="150"> |
+
+<div align="center">
+<img src="screenshots/progress.png" alt="Progress graph of typing speed per test, with example data" width="720">
+<br><em>Progress graph (example data)</em>
+</div>
 
 ## 🚀 Getting started
 
@@ -58,6 +64,8 @@ python3 main.py
 | <kbd>F2</kbd> | Choose a language |
 | <kbd>F3</kbd> | Choose a test length |
 | <kbd>F4</kbd> | Turn weak letter practice on or off |
+| <kbd>F5</kbd> | Open or close the progress graph |
+| <kbd>←</kbd> <kbd>→</kbd> | Choose a test in the graph |
 | <kbd>Enter</kbd> | Try again, from the results screen |
 | <kbd>Backspace</kbd> | Delete a letter |
 | <kbd>Ctrl</kbd> + <kbd>Backspace</kbd> | Delete a word |
@@ -74,6 +82,7 @@ To add words or a new language, edit [`words.py`](words.py). New languages show 
 - **WPM** is the number of correct characters divided by 5, per minute.
 - **Accuracy** is the share of key presses that were right. Fixing a mistake still counts it.
 - **Weak letters** come from your last 20 tests in that language. Practice tests don't change your best score.
+- **Saved results:** the newest 500 are kept, plus your best score for each language and length.
 
 ## 🗂️ Project layout
 
@@ -81,6 +90,7 @@ To add words or a new language, edit [`words.py`](words.py). New languages show 
 |---|---|
 | `main.py` | Window, menus and keyboard handling |
 | `lineview.py` | Animated text and time bar |
+| `chart.py` | Progress graph |
 | `engine.py` | Test logic and saved scores |
 | `words.py` | Word lists |
 | `test_engine.py` | Tests for the logic and word lists |

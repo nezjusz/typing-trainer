@@ -12,6 +12,7 @@ from gi.repository import Adw, Gdk, GLib, Graphene, Gsk, Gtk
 from engine import LINE_CHARS
 
 NEXT_SCALE = 0.8
+MAX_ZOOM = 1.8  # how far the text may grow in a large window
 NEXT_ALPHA = 0.45
 
 
@@ -108,9 +109,12 @@ class LineView(Gtk.Widget):
 
     def do_snapshot(self, snapshot):
         char, height = self._char_size()
+        zoom = max(1, min(self.get_width() / (char * (LINE_CHARS + 1)),
+                          self.get_height() / (height * 4), MAX_ZOOM))
+        snapshot.scale(zoom, zoom)
         gap = height * 1.7
-        x = (self.get_width() - char * LINE_CHARS) / 2
-        top = (self.get_height() - gap - height) / 2
+        x = (self.get_width() / zoom - char * LINE_CHARS) / 2
+        top = (self.get_height() / zoom - gap - height) / 2
         p = self.slide
         wobble = math.sin(self.shake * math.pi * 4) * 5 * (1 - self.shake)
 

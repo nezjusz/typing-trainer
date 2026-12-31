@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from engine import LINE_CHARS, Scores, Session
+from engine import CHART_TESTS, LINE_CHARS, MAX_RESULTS, RECENT_TESTS, Scores, Session
 from words import WORDS
 
 
@@ -63,6 +63,40 @@ class Tests(unittest.TestCase):
             self.assertEqual(list(weak), ["z", "a"])
             self.assertEqual(weak["z"], 1)
             self.assertEqual(scores.weak_letters("English"), {})
+
+    def test_history(self):
+        with tempfile.TemporaryDirectory(dir=Path(__file__).parent) as d:
+            scores = Scores(Path(d) / "s.json")
+            scores.add("Polski", 30, 1, 90)
+            for wpm in range(CHART_TESTS + 5):
+                scores.add("Polski", 60, wpm, 90, practice=wpm % 2 == 0)
+            shown = [s["wpm"] for s in scores.history("Polski", 60)]
+            self.assertEqual(shown, list(range(5, CHART_TESTS + 5)))
+
+    def test_accuracy_is_not_rounded_up_to_100(self):
+        self.s.keys, self.s.hits = 222, 221
+        self.assertEqual(self.s.accuracy, 99)
+        self.s.hits = 222
+        self.assertEqual(self.s.accuracy, 100)
+
+    def test_old_results_are_trimmed_but_bests_stay(self):
+        with tempfile.TemporaryDirectory(dir=Path(__file__).parent) as d:
+            path = Path(d) / "s.json"
+            scores = Scores(path)
+            scores.add("Polski", 60, 120, 99, {"z": [9, 9]})
+            scores.add("Deutsch", 30, 40, 90, {"b": [9, 1]})
+            scores.items += [{"date": "", "language": "Polski", "duration": 60, "wpm": 50,
+                              "accuracy": 90, "letters": {"a": [9, 1]}, "practice": False}
+                             for _ in range(MAX_RESULTS + 50)]
+            scores.add("Polski", 60, 51, 90, {"a": [9, 1]})
+            saved = Scores(path)
+            self.assertEqual(len(saved.items), MAX_RESULTS + 2)
+            self.assertEqual(max(saved.matching("Polski", 60)), 120)
+            self.assertEqual(saved.matching("Deutsch", 30), [40])
+            self.assertEqual(saved.items[-1]["wpm"], 51)
+            self.assertEqual(list(saved.weak_letters("Polski")), ["a"])
+            self.assertEqual(list(saved.weak_letters("Deutsch")), ["b"])
+            self.assertEqual(sum("letters" in s for s in saved.items), RECENT_TESTS + 1)
 
     def test_word_backspace(self):
         self.s.typed = "ab cd"

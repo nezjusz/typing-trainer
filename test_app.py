@@ -5,7 +5,7 @@ import traceback
 from pathlib import Path
 
 import main
-from main import App, Gio, GLib, Window
+from main import App, Gdk, Gio, GLib, Window
 
 passed = False
 
@@ -32,10 +32,31 @@ def check(window):
     window.session.started -= window.duration
     window.stop_timer()
     window.tick()
+    assert [name.get_label() for _value, name in window.result_tiles] == [
+        "Accuracy", "Correct keys", "Mistake"]
+    assert window.result_compare.get_text().startswith("↓ ")
     window.start_practice()
     assert window.practice and list(window.session.weak) == [missed]
+    assert window.check.get_reveal_child()
     window.activate_action("win.practice", None)
     assert not window.practice and not window.session.weak
+    assert not window.check.get_reveal_child()
+
+    none = Gdk.ModifierType(0)
+    window.on_key(None, Gdk.KEY_F5, 0, none)
+    assert window.page() == "progress" and len(window.chart.items) == 2
+    speeds = [s["wpm"] for s in window.scores.items]
+    assert window.totals["Average WPM"].get_label() == str(round(sum(speeds) / len(speeds)))
+    window.on_key(None, Gdk.KEY_Left, 0, none)
+    assert window.chart.selected == 0
+    window.on_key(None, Gdk.KEY_Left, 0, none)
+    assert window.chart.selected == 0
+    window.on_text(None, "x")
+    assert window.session.started is None
+    window.activate_action("win.language", GLib.Variant("s", "Deutsch"))
+    assert window.page() == "progress" and window.chart.items == []
+    window.on_key(None, Gdk.KEY_F5, 0, none)
+    assert window.page() == "test"
 
 
 def run(app, window):

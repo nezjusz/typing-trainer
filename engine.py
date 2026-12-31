@@ -9,6 +9,8 @@ from words import WORDS
 LINE_CHARS = 44  # longest line, including its final space
 
 WEAK_LETTERS = 5  # how many letters practice mode focuses on
+CHART_TESTS = 50  # most tests shown in the progress graph
+MAX_RESULTS = 500  # older results are deleted, except best scores
 RECENT_TESTS = 20  # older mistakes are forgotten, so practice follows progress
 
 
@@ -107,7 +109,10 @@ class Session:
 
     @property
     def accuracy(self):
-        return round(100 * self.hits / self.keys) if self.keys else 100
+        """Percent of right key presses; 100 only when there were no mistakes."""
+        if self.hits == self.keys:
+            return 100
+        return min(99, round(100 * self.hits / self.keys))
 
 
 class Scores:
@@ -124,6 +129,27 @@ class Scores:
         return [s["wpm"] for s in self.items
                 if (s["language"], s["duration"]) == (language, duration)
                 and not s.get("practice")]
+
+    def _trim(self):
+        """Keep the file small: drop old results and letter counts no longer used."""
+        best = {}
+        for s in self.items:
+            key = s["language"], s["duration"]
+            if not s.get("practice") and (key not in best or s["wpm"] > best[key]["wpm"]):
+                best[key] = s
+        keep = {id(s) for s in self.items[-MAX_RESULTS:]} | {id(s) for s in best.values()}
+        self.items = [s for s in self.items if id(s) in keep]
+
+        newer = Counter()
+        for s in reversed(self.items):
+            newer[s["language"]] += 1
+            if newer[s["language"]] > RECENT_TESTS:
+                s.pop("letters", None)
+
+    def history(self, language, duration):
+        """The latest results to plot, oldest first, practice included."""
+        return [s for s in self.items
+                if (s["language"], s["duration"]) == (language, duration)][-CHART_TESTS:]
 
     def weak_letters(self, language):
         """The letters missed most often lately, mapped to importance (0 to 1]."""
@@ -143,7 +169,9 @@ class Scores:
         self.items.append({"date": time.strftime("%Y-%m-%d %H:%M"), "language": language,
                            "duration": duration, "wpm": wpm, "accuracy": accuracy,
                            "letters": letters or {}, "practice": practice})
+        self._trim()
+        lines = ",\n".join(json.dumps(s, ensure_ascii=False) for s in self.items)
         tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(self.items, ensure_ascii=False, indent=1), "utf-8")
+        tmp.write_text(f"[\n{lines}\n]\n", "utf-8")
         tmp.replace(self.path)
         return not practice and wpm > best
