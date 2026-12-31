@@ -9,9 +9,8 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk
 
 from chart import LegendMark, ProgressChart
-from engine import Scores, Session
+from engine import WORDS, Scores, Session
 from lineview import LineView, TimeBar
-from words import WORDS
 
 SCORES_FILE = Path(__file__).resolve().parent / "scores.json"
 DURATIONS = [10, 15, 30, 45, 60, 90, 120, 180, 300, 600]

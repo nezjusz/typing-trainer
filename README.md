@@ -75,7 +75,8 @@ python3 main.py
 
 Čeština · Deutsch · English · Español · Français · Italiano · Nederlands · Polski · Português · Svenska
 
-To add words or a new language, edit [`words.py`](words.py). New languages show up in the menu automatically.
+Each language is a plain text file in the [`words`](words) folder. Add a file and it shows up in the menu.
+**No coding needed:** see [how to add a language](CONTRIBUTING.md#adding-or-fixing-a-language).
 
 ## 📏 How scoring works
 
@@ -93,7 +94,7 @@ To add words or a new language, edit [`words.py`](words.py). New languages show 
 | `lineview.py` | Animated text and time bar |
 | `chart.py` | Progress graph |
 | `engine.py` | Test logic and saved scores |
-| `words.py` | Word lists |
+| `words/` | Word lists, one text file per language |
 | `test_engine.py` | Tests for the logic and word lists |
 | `test_app.py` | Opens the app and checks that it works |
 

@@ -3,8 +3,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from engine import CHART_TESTS, LINE_CHARS, MAX_RESULTS, RECENT_TESTS, Scores, Session
-from words import WORDS
+from engine import (CHART_TESTS, LINE_CHARS, MAX_RESULTS, RECENT_TESTS, WORDS, Scores, Session,
+                    load_words)
 
 
 class Tests(unittest.TestCase):
@@ -26,10 +26,26 @@ class Tests(unittest.TestCase):
 
     def test_every_language(self):
         for name, words in WORDS.items():
-            self.assertGreater(len(words), 80, name)
+            self.assertGreater(len(words), 80, f"words/{name}.txt needs more than 80 words")
             for _ in range(50):
                 line = Session(name, 60).target
                 self.assertTrue(20 < len(line) <= LINE_CHARS, (name, line))
+
+    def test_word_files(self):
+        for path in (Path(__file__).parent / "words").glob("*.txt"):
+            words = path.read_text("utf-8-sig").split()
+            repeats = {w for w in words if words.count(w) > 1}
+            self.assertFalse(repeats, f"{path.name} has repeated words")
+            odd = [w for w in words if not w.isalpha()]
+            self.assertFalse(odd, f"{path.name} should only have letters")
+
+    def test_load_words(self):
+        with tempfile.TemporaryDirectory(dir=Path(__file__).parent) as d:
+            folder = Path(d)
+            (folder / "Test.txt").write_text("\ufeffone two\r\n\r\none cafe\u0301\n", "utf-8")
+            (folder / "Empty.txt").write_text("\n", "utf-8")
+            (folder / "notes.md").write_text("ignored", "utf-8")
+            self.assertEqual(load_words(folder), {"Test": ["one", "two", "caf\u00e9"]})
 
     def test_mistake_and_backspace(self):
         self.s.type("#")

@@ -2,9 +2,9 @@
 import json
 import random
 import time
+import unicodedata
 from collections import Counter
-
-from words import WORDS
+from pathlib import Path
 
 LINE_CHARS = 44  # longest line, including its final space
 
@@ -12,6 +12,22 @@ WEAK_LETTERS = 5  # how many letters practice mode focuses on
 CHART_TESTS = 50  # most tests shown in the progress graph
 MAX_RESULTS = 500  # older results are deleted, except best scores
 RECENT_TESTS = 20  # older mistakes are forgotten, so practice follows progress
+
+
+
+def load_words(folder):
+    """Read every <language>.txt in the folder into {language: [words]}."""
+    languages = {}
+    for path in sorted(folder.glob("*.txt")):
+        # NFC makes sure an accented letter is one character, as typed.
+        text = unicodedata.normalize("NFC", path.read_text("utf-8-sig"))
+        words = [w for w in dict.fromkeys(text.split()) if len(w) < LINE_CHARS]
+        if words:
+            languages[unicodedata.normalize("NFC", path.stem)] = words
+    return languages
+
+
+WORDS = load_words(Path(__file__).resolve().parent / "words")
 
 
 class Session:
