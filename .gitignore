@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+
+# Personal results
+scores.json
+scores.tmp
+scores.broken.json
