@@ -37,7 +37,7 @@ New languages appear in the menu automatically. Please add the name to the READM
 
 ## Before you open a pull request
 
-1. Run `python3 test_engine.py`.
+1. Run `python3 test_engine.py` and `python3 test_app.py`. GitHub runs both on every pull request too.
 2. Start the app and try your change.
 3. Add a screenshot if it changes how the app looks.
 

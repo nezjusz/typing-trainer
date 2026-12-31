@@ -1,0 +1,36 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    name: Logic and word lists
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 test_engine.py
+
+  app:
+    name: App starts (Debian 13)
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install GTK
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 dbus-daemon xvfb xauth fonts-dejavu-core
+      - name: Open the window, type a line and close
+        run: xvfb-run -a dbus-run-session -- python3 test_app.py
+        env:
+          GSK_RENDERER: cairo
+          GDK_BACKEND: x11

@@ -7,6 +7,7 @@
 ![Python](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white)
 ![GTK 4](https://img.shields.io/badge/GTK-4-4A86CF?logo=gtk&logoColor=white)
 ![libadwaita](https://img.shields.io/badge/libadwaita-1.6+-9141AC?logo=gnome&logoColor=white)
+[![Tests](https://github.com/nezjusz/typing-trainer/actions/workflows/tests.yml/badge.svg)](https://github.com/nezjusz/typing-trainer/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2EC27E)](LICENSE)
 
 <img src="screenshots/typing.png" alt="Typing test in progress, with the current line above a dimmed next line" width="720">
@@ -77,7 +78,8 @@ To add words or a new language, edit [`words.py`](words.py). New languages show 
 | `lineview.py` | Animated text and time bar |
 | `engine.py` | Test logic and saved scores |
 | `words.py` | Word lists |
-| `test_engine.py` | Tests, run with `python3 test_engine.py` |
+| `test_engine.py` | Tests for the logic and word lists |
+| `test_app.py` | Opens the app and checks that it works |
 
 ## 🤝 Contributing
 
