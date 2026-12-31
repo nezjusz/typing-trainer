@@ -1,6 +1,8 @@
 <div align="center">
 
-# ⌨️ Typing Trainer
+<img src="icons/typing-trainer.svg" alt="" width="128">
+
+# Typing Trainer
 
 **A small, smooth typing test for the GNOME desktop.**
 
@@ -94,6 +96,7 @@ Each language is a plain text file in the [`words`](words) folder. Add a file an
 | `lineview.py` | Animated text and time bar |
 | `chart.py` | Progress graph |
 | `engine.py` | Test logic and saved scores |
+| `icons/` | App icon |
 | `words/` | Word lists, one text file per language |
 | `test_engine.py` | Tests for the logic and word lists |
 | `test_app.py` | Opens the app and checks that it works |
